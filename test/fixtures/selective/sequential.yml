@@ -1,0 +1,77 @@
+# A small compiled pipeline without dependencies: blocks run in sequence.
+version: v1.0
+name: Sequential
+agent:
+  machine:
+    type: e1-standard-2
+    os_image: ubuntu2204
+auto_cancel:
+  queued:
+    when: "true"
+queue:
+  - name: sequential-queue
+    processing: serialized
+blocks:
+  - name: Build
+    run:
+      when: "true"
+    task:
+      jobs:
+        - name: Compile
+          commands:
+            - make build
+  - name: Lint
+    skip:
+      when: "false"
+    task:
+      jobs:
+        - name: Rubocop
+          commands:
+            - bundle exec rubocop
+  - name: Unit tests
+    run:
+      when: "false"
+    task:
+      env_vars:
+        - name: RAILS_ENV
+          value: test
+      jobs:
+        - name: RSpec
+          parallelism: 3
+          env_vars:
+            - name: TEST_FILES
+              value: spec
+            - name: COVERAGE
+              value: "1"
+          commands:
+            - bundle exec rspec $TEST_FILES
+        - name: Jest
+          commands:
+            - npm test
+  - name: Integration tests
+    run:
+      when: "true"
+    task:
+      jobs:
+        - name: Cucumber
+          commands:
+            - bundle exec cucumber
+  - name: Docs
+    skip:
+      when: "true"
+    task:
+      jobs:
+        - name: Build docs
+          commands:
+            - make docs
+after_pipeline:
+  task:
+    jobs:
+      - name: Publish results
+        commands:
+          - test-results gen-pipeline-report
+promotions:
+  - name: Production
+    pipeline_file: production.yml
+    auto_promote:
+      when: "(branch = 'master') and true"

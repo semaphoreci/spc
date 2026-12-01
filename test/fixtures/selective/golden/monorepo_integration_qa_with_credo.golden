@@ -1,0 +1,548 @@
+# selection
+{"v":1,"targets":[{"block":"Ppl: Integration QA","job":"Integration Test","mode":"whole_job"}],"include":[{"block":"*: QA","job":"Credo"}]}
+
+# stdout
+Selective run: "Semaphore [selective]"
+Kept 49 of 167 blocks (5 run, 44 skipped by their own condition); 118 other blocks skipped (run.when "false").
+  [setup] Audit: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Audit: QA (jobs: Credo); keeps run.when "false"
+  [setup] Auth: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Auth: QA (jobs: Credo); keeps run.when "false"
+  [setup] Badge: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Badge: QA (jobs: Credo); keeps run.when "false"
+  [setup] BranchHub: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] BranchHub: QA (jobs: Credo); keeps run.when "false"
+  [setup] Dashboardhub: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Dashboardhub: QA (jobs: Credo); keeps run.when "false"
+  [setup] Guard: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Guard: QA (jobs: Credo); keeps run.when "false"
+  [setup] HooksProcessor Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] HooksProcessor: QA (jobs: Credo); keeps run.when "false"
+  [setup] GithubNotifier: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] GithubNotifier: QA (jobs: Credo); keeps run.when "false"
+  [setup] Looper: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Looper: QA (jobs: Credo); keeps run.when "false"
+  [setup] TaskApiMock: Provision Prod Image (jobs: Build prod image); keeps run.when "true"
+  [setup] Blocks: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Blocks: QA (jobs: Credo); keeps run.when "false"
+  [setup] RepoProxyRef: Provision Prod Image (jobs: Build prod image); keeps run.when "true"
+  [setup] Ppl: Provision Test Image (jobs: Build test image); keeps run.when "true"
+  [included] Ppl: QA (jobs: Credo); keeps run.when "true"
+  [target] Ppl: Integration QA (jobs: Integration Test)
+  [setup] Pre-flight Checks: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Pre-flight Checks: QA (jobs: Credo); keeps run.when "false"
+  [setup] ProjectHub: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] ProjectHub: QA (jobs: Credo); keeps run.when "false"
+  [setup] ProjectHub REST API: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] ProjectHub REST API: QA (jobs: Credo); keeps run.when "false"
+  [setup] RBAC CE: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] RBAC CE: QA (jobs: Credo); keeps run.when "false"
+  [setup] RBAC EE: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] RBAC EE: QA (jobs: Credo); keeps run.when "false"
+  [setup] RepositoryHub Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] RepositoryHub: QA (jobs: Credo); keeps run.when "false"
+  [setup] Secrethub: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Secrethub: QA (jobs: Credo); keeps run.when "false"
+  [setup] Notifications: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Notifications: QA (jobs: Credo); keeps run.when "false"
+  [setup] APIv1alpha: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] APIv1alpha: QA (jobs: Credo); keeps run.when "false"
+  [setup] APIv2: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] APIv2: QA (jobs: Credo); keeps run.when "false"
+  [setup] Zebra: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Zebra: QA (jobs: Credo); keeps run.when "false"
+  [setup] Scouter: Provision Test Image (jobs: Build test image); keeps run.when "false"
+  [included] Scouter: QA (jobs: Credo); keeps run.when "false"
+Target jobs:
+  Ppl: Integration QA / Integration Test: whole job; parallelism removed (was 4)
+Promotions removed: 5. auto_cancel: running when "true".
+
+# diff
+--- compiled
++++ selective
+@@ -20,5 +20,5 @@
+ auto_cancel:
+   running:
+-    when: branch != 'main'
++    when: "true"
+ blocks:
+ - dependencies: []
+@@ -100,14 +100,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Audit Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -263,12 +255,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -354,14 +340,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Badge Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -447,12 +425,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -553,12 +525,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -573,5 +539,5 @@
+   name: 'Docs: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -588,5 +554,5 @@
+   name: 'Docs: Build test image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -604,5 +570,5 @@
+   name: 'Docs: QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -868,14 +834,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Guard Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1049,14 +1007,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="HooksProcessor Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1228,13 +1178,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="GithubNotifier Tests"
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -1292,9 +1235,4 @@
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Looper Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1655,9 +1593,4 @@
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Plumber Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1728,5 +1661,5 @@
+   name: 'Ppl: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1747,5 +1680,5 @@
+   name: 'Ppl: Deployment Preconditions'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1783,9 +1716,4 @@
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Plumber Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1797,6 +1725,4 @@
+   - 'TaskApiMock: Provision Prod Image'
+   name: 'Ppl: Integration QA'
+-  run:
+-    when: "true"
+   task:
+     env_vars:
+@@ -1812,5 +1738,4 @@
+       - TEST_FLAGS="--only integration" make test.ex
+       name: Integration Test
+-      parallelism: 4
+     prologue:
+       commands:
+@@ -1895,14 +1820,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Pre-flight Checks Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -1987,12 +1904,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -2077,12 +1988,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -2311,14 +2216,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="RBAC CE Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -2403,14 +2300,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="RBAC EE Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -2514,12 +2403,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -2604,5 +2487,5 @@
+   name: 'MCP Server: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2624,5 +2507,5 @@
+   name: 'MCP Server: Deployment Preconditions'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2652,5 +2535,5 @@
+   name: 'MCP Server: QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2959,12 +2842,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -3049,14 +2926,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Notifications Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -3141,12 +3010,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -3232,14 +3095,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="APIv2 Tests"
+-      - make test.ex
+-      name: Test
+-      parallelism: 2
+     prologue:
+       commands:
+@@ -3614,13 +3469,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Zebra Tests"
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -3753,13 +3601,6 @@
+     jobs:
+     - commands:
+-      - make format.ex
+-      name: Lint
+-    - commands:
+       - make lint.ex
+       name: Credo
+-    - commands:
+-      - export TEST_RESULTS_NAME="Scouter Tests"
+-      - make test.ex
+-      name: Test
+     prologue:
+       commands:
+@@ -3946,97 +3787,5 @@
+   - name: semreg-semaphoredev-credentials
+   - name: semaphoreci-dockerhub
+-name: Semaphore
+-promotions:
+-- deployment_target: github-packages
+-  name: Generate Helm Chart
+-  pipeline_file: generate-helm-chart.yml
+-- deployment_target: provision-test-env
+-  name: SSL Certificate - Generate
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-  pipeline_file: certificate-generate.yml
+-- deployment_target: provision-test-env
+-  name: SSL Certificate - Delete
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-  pipeline_file: certificate-delete.yml
+-- deployment_target: provision-test-env
+-  name: Cloud Environment - Destroy
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-    - default_value: single-vm
+-      name: CLOUD_TEST_ENVIRONMENT_TYPE
+-      options:
+-      - gke
+-      - single-vm
+-      required: true
+-  pipeline_file: env-destroy.yml
+-- deployment_target: provision-test-env
+-  name: Cloud Environment - E2E
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-    - default_value: single-vm
+-      name: CLOUD_TEST_ENVIRONMENT_TYPE
+-      options:
+-      - gke
+-      - single-vm
+-      required: true
+-    - default_value: ce
+-      description: The edition of Semaphore to install - Community (ce) or Enterprise
+-        (ee).
+-      name: SEMAPHORE_EDITION
+-      options:
+-      - ce
+-      - ee
+-      required: true
+-  pipeline_file: env-e2e.yml
++name: Semaphore [selective]
+ version: v1.0
+ 

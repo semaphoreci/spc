@@ -1,0 +1,245 @@
+# selection
+{"v":1,"targets":[{"block":"Front: QA","job":"Elixir Tests","mode":"selected","tests":["test/front_web/controllers/a_test.exs","test/front/b_test.exs"],"env":"TEST_FILE","format":"newline","parallelism":1}]}
+
+# stdout
+Selective run: "Semaphore [selective]"
+Kept 2 of 167 blocks (2 run); 165 other blocks skipped (run.when "false").
+  [setup, forced to run] Front: Provision Test Image (jobs: Build test image)
+  [target] Front: QA (jobs: Elixir Tests)
+Target jobs:
+  Front: QA / Elixir Tests: TEST_FILE = test/front_web/controllers/a_test.exs\ntest/front/b_test.exs (2 tests, newline); parallelism 1 (was unset)
+Promotions removed: 5. auto_cancel: running when "true".
+
+# diff
+--- compiled
++++ selective
+@@ -20,5 +20,5 @@
+ auto_cancel:
+   running:
+-    when: branch != 'main'
++    when: "true"
+ blocks:
+ - dependencies: []
+@@ -573,5 +573,5 @@
+   name: 'Docs: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -588,5 +588,5 @@
+   name: 'Docs: Build test image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -604,5 +604,5 @@
+   name: 'Docs: QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -624,6 +624,4 @@
+ - dependencies: []
+   name: 'Front: Provision Test Image'
+-  run:
+-    when: "false"
+   task:
+     agent:
+@@ -652,6 +650,4 @@
+   - 'Front: Provision Test Image'
+   name: 'Front: QA'
+-  run:
+-    when: "false"
+   task:
+     env_vars:
+@@ -661,12 +657,11 @@
+     - commands:
+       - make test.ex TEST_FLAGS='--exclude browser:true --exclude comunity_edition:true'
++      env_vars:
++      - name: TEST_FILE
++        value: |-
++          test/front_web/controllers/a_test.exs
++          test/front/b_test.exs
+       name: Elixir Tests
+-    - commands:
+-      - make test.js
+-      name: Javascript Tests
+-    - commands:
+-      - make test.ex TEST_FILE='test/browser/**/*.exs test/browser/*.exs'
+-      name: Browser Tests
+-      parallelism: 5
++      parallelism: 1
+     prologue:
+       commands:
+@@ -1435,5 +1430,5 @@
+   name: 'TaskApiMock: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1690,5 +1685,5 @@
+   name: 'RepoProxyRef: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1708,5 +1703,5 @@
+   name: 'Ppl: Provision Test Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1728,5 +1723,5 @@
+   name: 'Ppl: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1747,5 +1742,5 @@
+   name: 'Ppl: Deployment Preconditions'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1772,5 +1767,5 @@
+   name: 'Ppl: QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -1798,5 +1793,5 @@
+   name: 'Ppl: Integration QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2604,5 +2599,5 @@
+   name: 'MCP Server: Provision Prod Image'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2624,5 +2619,5 @@
+   name: 'MCP Server: Deployment Preconditions'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -2652,5 +2647,5 @@
+   name: 'MCP Server: QA'
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     env_vars:
+@@ -3946,97 +3941,5 @@
+   - name: semreg-semaphoredev-credentials
+   - name: semaphoreci-dockerhub
+-name: Semaphore
+-promotions:
+-- deployment_target: github-packages
+-  name: Generate Helm Chart
+-  pipeline_file: generate-helm-chart.yml
+-- deployment_target: provision-test-env
+-  name: SSL Certificate - Generate
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-  pipeline_file: certificate-generate.yml
+-- deployment_target: provision-test-env
+-  name: SSL Certificate - Delete
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-  pipeline_file: certificate-delete.yml
+-- deployment_target: provision-test-env
+-  name: Cloud Environment - Destroy
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-    - default_value: single-vm
+-      name: CLOUD_TEST_ENVIRONMENT_TYPE
+-      options:
+-      - gke
+-      - single-vm
+-      required: true
+-  pipeline_file: env-destroy.yml
+-- deployment_target: provision-test-env
+-  name: Cloud Environment - E2E
+-  parameters:
+-    env_vars:
+-    - name: CLOUD_TEST_ENV_PREFIX
+-      options:
+-      - prefix-1
+-      - prefix-2
+-      - prefix-3
+-      - prefix-4
+-      - master
+-      - prefix-5
+-      - prefix-6
+-      - prefix-7
+-      - prefix-8
+-      required: true
+-    - default_value: single-vm
+-      name: CLOUD_TEST_ENVIRONMENT_TYPE
+-      options:
+-      - gke
+-      - single-vm
+-      required: true
+-    - default_value: ce
+-      description: The edition of Semaphore to install - Community (ce) or Enterprise
+-        (ee).
+-      name: SEMAPHORE_EDITION
+-      options:
+-      - ce
+-      - ee
+-      required: true
+-  pipeline_file: env-e2e.yml
++name: Semaphore [selective]
+ version: v1.0
+ 

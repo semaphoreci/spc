@@ -1,0 +1,93 @@
+# selection
+{"v":1,"targets":[{"block":"API: QA","job":"Unit","mode":"selected","tests":["TestUser","TestPost/Create.json"],"env":"TEST_PATTERN","format":"regex","with_jobs":["Lint"]}]}
+
+# stdout
+Selective run: "DAG [selective]"
+Kept 2 of 6 blocks (2 run); 4 other blocks skipped (run.when "false").
+  [setup, forced to run] API: Build image (jobs: Build)
+  [target] API: QA (jobs: Lint, Unit)
+Target jobs:
+  API: QA / Unit: TEST_PATTERN = ^(TestUser|TestPost/Create\.json)$ (2 tests, regex); parallelism removed (was 4)
+Promotions removed: 1. auto_cancel: running when "true".
+
+# diff
+--- compiled
++++ selective
+@@ -3,9 +3,10 @@
+     os_image: ubuntu2204
+     type: e1-standard-2
++auto_cancel:
++  running:
++    when: "true"
+ blocks:
+ - dependencies: []
+   name: 'API: Build image'
+-  run:
+-    when: "false"
+   task:
+     jobs:
+@@ -16,6 +17,4 @@
+   - 'API: Build image'
+   name: 'API: QA'
+-  skip:
+-    when: "true"
+   task:
+     jobs:
+@@ -25,18 +24,12 @@
+     - commands:
+       - go test -run "$TEST_PATTERN" ./...
++      env_vars:
++      - name: TEST_PATTERN
++        value: ^(TestUser|TestPost/Create\.json)$
+       name: Unit
+-      parallelism: 4
+-    - commands:
+-      - make test
+-      matrix:
+-      - env_var: GO_VERSION
+-        values:
+-        - "1.21"
+-        - "1.22"
+-      name: Matrix
+ - dependencies: []
+   name: 'Web: Build image'
+   run:
+-    when: false
++    when: "false"
+   task:
+     jobs:
+@@ -48,5 +41,5 @@
+   name: 'Web: QA'
+   run:
+-    when: branch = 'main' or tag =~ '^v'
++    when: "false"
+   task:
+     jobs:
+@@ -60,8 +53,7 @@
+   - 'Web: Build image'
+   - 'API: Build image'
+-  filters:
+-  - action: execute
+-    label: e2e
+   name: 'Web: E2E'
++  run:
++    when: "false"
+   task:
+     jobs:
+@@ -76,5 +68,5 @@
+   name: Release
+   run:
+-    when: branch = 'main'
++    when: "false"
+   task:
+     jobs:
+@@ -85,8 +77,5 @@
+   stop:
+     when: "true"
+-name: DAG
+-promotions:
+-- name: Production
+-  pipeline_file: production.yml
++name: DAG [selective]
+ version: v1.0
+ 

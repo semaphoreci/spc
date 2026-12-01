@@ -1,0 +1,4046 @@
+# A real compiled pipeline for the pkg/selective tests: .semaphore/semaphore.yml
+# from the public semaphoreio/semaphore repository (commit 54cf0b704), compiled
+# with `spc compile` for a commit range that changed plumber and docs
+# (1db00d947^...1db00d947), so those blocks reduce to "true" and the rest to "false".
+# The CLOUD_TEST_ENV_PREFIX options in promotions were replaced with placeholders.
+after_pipeline:
+  task:
+    jobs:
+    - commands:
+      - test-results gen-pipeline-report
+      name: Submit Reports
+    - commands:
+      - sem-version ruby 3.3
+      - checkout
+      - artifact pull workflow scans -d reports || echo "No scan reports found, skipping."
+      - mkdir -p out
+      - make check.generate-global-report
+      - if [ -f out/global-security-summary.md ]; then artifact push workflow out/global-security-summary.md
+        -d .semaphore/REPORT.md; fi
+      name: Process Reports
+agent:
+  machine:
+    os_image: ubuntu2404
+    type: f1-standard-2
+auto_cancel:
+  running:
+    when: branch != 'main'
+blocks:
+- dependencies: []
+  name: 'Audit: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd ee/audit
+- dependencies: []
+  name: 'Audit: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd ee/audit
+- dependencies:
+  - 'Audit: Provision Prod Image'
+  name: 'Audit: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Audit
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd ee/audit
+      - make pull
+- dependencies:
+  - 'Audit: Provision Test Image'
+  name: 'Audit: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Audit Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd ee/audit
+      - make build
+- dependencies: []
+  name: 'ArtifactHub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd artifacthub
+- dependencies:
+  - 'ArtifactHub: Provision Prod Image'
+  name: 'ArtifactHub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: ArtifactHub
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"
+        --ignores G115'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd artifacthub
+      - make pull
+- dependencies:
+  - 'ArtifactHub: Provision Prod Image'
+  name: 'ArtifactHub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd artifacthub
+      - make build
+- dependencies: []
+  name: 'Auth: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd auth
+- dependencies: []
+  name: 'Auth: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd auth
+- dependencies:
+  - 'Auth: Provision Prod Image'
+  name: 'Auth: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Auth
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd auth
+      - make pull
+- dependencies:
+  - 'Auth: Provision Test Image'
+  name: 'Auth: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd auth
+      - cache restore auth-$(checksum mix.lock),auth-$SEMAPHORE_GIT_BRANCH,auth
+      - make build
+- dependencies: []
+  name: 'Badge: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd badge
+- dependencies: []
+  name: 'Badge: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd badge
+- dependencies:
+  - 'Badge: Provision Prod Image'
+  name: 'Badge: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Badge
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd badge
+      - make pull
+- dependencies:
+  - 'Badge: Provision Test Image'
+  name: 'Badge: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Badge Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd badge
+      - make build
+- dependencies: []
+  name: 'BranchHub: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd branch_hub
+- dependencies: []
+  name: 'BranchHub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd branch_hub
+- dependencies:
+  - 'BranchHub: Provision Prod Image'
+  name: 'BranchHub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: BranchHub
+    jobs:
+    - commands:
+      - make check.ex.code CHECK_CODE_OPTS='--ignores Config.HTTPS'
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd branch_hub
+      - sem-version ruby 3.0
+      - make pull
+- dependencies:
+  - 'BranchHub: Provision Test Image'
+  name: 'BranchHub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd branch_hub
+      - make build
+- dependencies: []
+  name: 'Dashboardhub: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd dashboardhub
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: 'Dashboardhub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd dashboardhub
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - 'Dashboardhub: Provision Prod Image'
+  name: 'Dashboardhub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: DashboardHub
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd dashboardhub
+      - sudo chmod 600 ~/.ssh/id_rsa
+      - sem-version ruby 3.0
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+      - make pull
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - 'Dashboardhub: Provision Test Image'
+  name: 'Dashboardhub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd dashboardhub
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+      - make pull
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: 'Docs: Provision Prod Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - checkout
+      - cd docs
+      - make build
+      - make push
+      name: Image Build
+- dependencies: []
+  name: 'Docs: Build test image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: APP_ENV
+      value: dev
+    jobs:
+    - commands:
+      - checkout
+      - cd docs
+      - make build
+      - make push
+      name: Image Build
+- dependencies:
+  - 'Docs: Build test image'
+  name: 'Docs: QA'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: APP_ENV
+      value: dev
+    jobs:
+    - commands:
+      - make lint
+      name: Lint
+    - commands:
+      - make test
+      name: Test
+    prologue:
+      commands:
+      - checkout
+      - cd docs
+      - make pull
+      - make build
+- dependencies: []
+  name: 'Front: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    agent:
+      machine:
+        os_image: ubuntu2404
+        type: f1-standard-4
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd front
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - 'Front: Provision Test Image'
+  name: 'Front: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    jobs:
+    - commands:
+      - make test.ex TEST_FLAGS='--exclude browser:true --exclude comunity_edition:true'
+      name: Elixir Tests
+    - commands:
+      - make test.js
+      name: Javascript Tests
+    - commands:
+      - make test.ex TEST_FILE='test/browser/**/*.exs test/browser/*.exs'
+      name: Browser Tests
+      parallelism: 5
+    prologue:
+      commands:
+      - checkout && cd front
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+      - make build
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - 'Front: Provision Test Image'
+  name: 'Front: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    jobs:
+    - commands:
+      - make pull
+      - make coverage.js
+      name: Javascript
+    - commands:
+      - make pull
+      - make compile.ts
+      env_vars:
+      - name: REPORT_NAME
+        value: Typescript compilation
+      name: Typescript - compilation
+    - commands:
+      - make deps.check
+      - make format.ex
+      - make lint.ex
+      name: Elixir code check
+    - commands:
+      - make lint.js
+      name: JavaScript Lint
+    - commands:
+      - bash linters/deprecated_factories.sh
+      - bash linters/fun_registry.sh
+      - bash linters/todos_count.sh
+      name: Deprecations
+    prologue:
+      commands:
+      - checkout && cd front
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: 'Front: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    agent:
+      machine:
+        os_image: ubuntu2404
+        type: f1-standard-4
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd front
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - 'Front: Provision Prod Image'
+  name: 'Front: Security checks'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Front
+    jobs:
+    - commands:
+      - make check.js.deps APP_DIRECTORY=assets SCAN_RESULT_DIR=../out
+      name: JS - dependencies
+    - commands:
+      - export PATH=$PATH:/home/semaphore/.local/bin
+      - make check.js.code APP_DIRECTORY=assets SCAN_RESULT_DIR=../out
+      name: JS - code
+    - commands:
+      - make check.ex.deps CHECK_DEPS_OPTS='--ignore-packages phoenix'
+      name: Elixir - dependencies
+    - commands:
+      - make check.ex.code CHECK_CODE_OPTS='--ignores Config.HTTPS,Config.CSP'
+      name: Elixir - code
+    - commands:
+      - make build
+      - make check.docker CHECK_DOCKER_OPTS='--ignore-policy security-ignore-policy.rego'
+      name: Docker resources
+    prologue:
+      commands:
+      - checkout && cd front
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: 'Guard: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd guard
+- dependencies: []
+  name: 'Guard: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd guard
+- dependencies:
+  - 'Guard: Provision Prod Image'
+  name: 'Guard: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Guard
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd guard
+      - make pull
+- dependencies:
+  - 'Guard: Provision Test Image'
+  name: 'Guard: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Guard Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd guard
+      - make build
+- dependencies: []
+  name: 'HooksReceiver: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd hooks_receiver
+- dependencies: []
+  name: 'HooksReceiver: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd hooks_receiver
+- dependencies:
+  - 'HooksReceiver: Provision Prod Image'
+  name: 'HooksReceiver: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: HooksReceiver
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: HooksReceiver Check code
+    - commands:
+      - make check.ex.deps
+      name: HooksReceiver Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: HooksReceiver Check docker
+    prologue:
+      commands:
+      - checkout && cd hooks_receiver
+      - make pull
+- dependencies:
+  - 'HooksReceiver: Provision Test Image'
+  name: 'HooksReceiver: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: HooksReceiver Lint
+    - commands:
+      - make lint.ex
+      name: HooksReceiver Credo
+    - commands:
+      - export TEST_RESULTS_NAME="HooksReceiver Tests"
+      - make test.ex
+      name: HooksReceiver Test
+    prologue:
+      commands:
+      - checkout && cd hooks_receiver
+      - make build
+- dependencies: []
+  name: HooksProcessor Provision Test Image
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd hooks_processor
+- dependencies: []
+  name: HooksProcessor Provision Prod Image
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd hooks_processor
+- dependencies:
+  - HooksProcessor Provision Prod Image
+  name: HooksProcessor Deployment Preconditions
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: HooksProcessor
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd hooks_processor
+      - make pull
+- dependencies:
+  - HooksProcessor Provision Test Image
+  name: 'HooksProcessor: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="HooksProcessor Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd hooks_processor
+      - make build
+- dependencies: []
+  name: 'Gofer: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd ee/gofer
+- dependencies: []
+  name: 'Gofer: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd ee/gofer
+- dependencies:
+  - 'Gofer: Provision Prod Image'
+  name: 'Gofer: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - make check.ex.deps
+      name: Scan dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker security
+    - commands:
+      - make check.ex.code
+      name: Static code analysis
+    prologue:
+      commands:
+      - checkout && cd ee/gofer
+      - sem-version ruby 2.7
+      - make pull
+- dependencies:
+  - 'Gofer: Provision Test Image'
+  name: 'Gofer: Tests'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Gofer
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Gofer Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd ee/gofer
+      - make build
+- dependencies: []
+  name: 'GithubNotifier: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd github_notifier
+- dependencies: []
+  name: 'GithubNotifier: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd github_notifier
+- dependencies:
+  - 'GithubNotifier: Provision Prod Image'
+  name: 'GithubNotifier: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: GithubNotifier
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd github_notifier
+      - make pull
+- dependencies:
+  - 'GithubNotifier: Provision Test Image'
+  name: 'GithubNotifier: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="GithubNotifier Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd github_notifier
+      - make build
+- dependencies: []
+  name: 'Looper: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/looper
+- dependencies: []
+  name: 'Looper: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Looper
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/looper
+- dependencies:
+  - 'Looper: Provision Test Image'
+  name: 'Looper: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Looper Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd plumber/looper
+      - make build
+- dependencies: []
+  name: 'JobMatrix: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/job_matrix
+- dependencies: []
+  name: 'JobMatrix: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: JobMatrix
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/job_matrix
+- dependencies:
+  - 'JobMatrix: Provision Test Image'
+  name: 'JobMatrix: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="JobMatrix Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd plumber/job_matrix
+      - make build
+- dependencies: []
+  name: 'DefinitionValidator: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/definition_validator
+- dependencies: []
+  name: 'DefinitionValidator: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: DefinitionValidator
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/definition_validator
+- dependencies:
+  - 'DefinitionValidator: Provision Test Image'
+  name: 'DefinitionValidator: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="DefinitionValidator Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd plumber/definition_validator
+      - make build
+- dependencies: []
+  name: 'TaskApiMock: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/task_api_referent
+- dependencies: []
+  name: 'TaskApiMock: Provision Prod Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd plumber/task_api_referent
+- dependencies:
+  - 'TaskApiMock: Provision Prod Image'
+  name: 'TaskApiMock: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: TaskApiMock
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd plumber/task_api_referent
+- dependencies:
+  - 'TaskApiMock: Provision Test Image'
+  name: 'TaskApiMock: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="TaskApiMock Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd plumber/task_api_referent
+      - make build
+- dependencies: []
+  name: 'Spec: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/spec
+- dependencies: []
+  name: 'Spec: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Spec
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/spec
+- dependencies:
+  - 'Spec: Provision Test Image'
+  name: 'Spec: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="Spec Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd plumber/spec
+      - make build
+- dependencies: []
+  name: 'GoferClient: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/gofer_client
+- dependencies: []
+  name: 'GoferClient: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: GoferClient
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/gofer_client
+- dependencies:
+  - 'GoferClient: Provision Test Image'
+  name: 'GoferClient: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="GoferClient Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd plumber/gofer_client
+      - make build
+- dependencies: []
+  name: 'Blocks: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Blocks
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/block
+- dependencies: []
+  name: 'Blocks: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    prologue:
+      commands:
+      - checkout && cd plumber/block
+- dependencies:
+  - 'Blocks: Provision Test Image'
+  name: 'Blocks: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Plumber Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd plumber/block
+      - make build
+- dependencies:
+  - 'Blocks: Provision Test Image'
+  - 'TaskApiMock: Provision Prod Image'
+  name: 'Blocks: Integration QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="Blocks Integration Tests"
+      - make task_api.run
+      - TEST_FLAGS="--only integration" make test.ex
+      name: Integration Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd plumber/block
+      - make build
+- dependencies: []
+  name: 'RepoProxyRef: Provision Prod Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd plumber/repo_proxy_ref
+- dependencies: []
+  name: 'Ppl: Provision Test Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Ppl
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd plumber/ppl
+- dependencies: []
+  name: 'Ppl: Provision Prod Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd plumber/ppl
+- dependencies:
+  - 'Ppl: Provision Prod Image'
+  name: 'Ppl: Deployment Preconditions'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd plumber/ppl
+- dependencies:
+  - 'Ppl: Provision Test Image'
+  name: 'Ppl: QA'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Plumber Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd plumber/ppl
+      - make build
+- dependencies:
+  - 'Ppl: Provision Test Image'
+  - 'RepoProxyRef: Provision Prod Image'
+  - 'TaskApiMock: Provision Prod Image'
+  name: 'Ppl: Integration QA'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - export TEST_RESULTS_NAME="Plumber Integration Tests"
+      - make repo_proxy.run
+      - make task_api.run
+      - TEST_FLAGS="--only integration" make test.ex
+      name: Integration Test
+      parallelism: 4
+    prologue:
+      commands:
+      - checkout && cd plumber/ppl
+      - make build
+- dependencies: []
+  name: 'Pre-flight Checks: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd ee/pre_flight_checks
+- dependencies: []
+  name: 'Pre-flight Checks: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd ee/pre_flight_checks
+- dependencies:
+  - 'Pre-flight Checks: Provision Prod Image'
+  name: 'Pre-flight Checks: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: PreFlightChecks
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd ee/pre_flight_checks
+      - make pull
+- dependencies:
+  - 'Pre-flight Checks: Provision Test Image'
+  name: 'Pre-flight Checks: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Pre-flight Checks Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd ee/pre_flight_checks
+      - make build
+- dependencies: []
+  name: 'ProjectHub: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd projecthub
+- dependencies: []
+  name: 'ProjectHub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd projecthub
+- dependencies:
+  - 'ProjectHub: Provision Prod Image'
+  name: 'ProjectHub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: ProjectHub
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd projecthub
+      - make pull
+- dependencies:
+  - 'ProjectHub: Provision Test Image'
+  name: 'ProjectHub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd projecthub
+      - make build
+- dependencies: []
+  name: 'ProjectHub REST API: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd projecthub-rest-api
+- dependencies: []
+  name: 'ProjectHub REST API: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd projecthub-rest-api
+- dependencies:
+  - 'ProjectHub REST API: Provision Prod Image'
+  name: 'ProjectHub REST API: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: ProjectHub REST API
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd projecthub-rest-api
+      - make pull
+- dependencies:
+  - 'ProjectHub REST API: Provision Test Image'
+  name: 'ProjectHub REST API: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd projecthub-rest-api
+      - make build
+- dependencies: []
+  name: 'public-api-gateway: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd public-api-gateway
+- dependencies:
+  - 'public-api-gateway: Provision Prod Image'
+  name: 'public-api-gateway: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: public-api-gateway
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd public-api-gateway
+      - make pull
+- dependencies:
+  - 'public-api-gateway: Provision Prod Image'
+  name: 'public-api-gateway: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test
+      name: Test
+    - commands:
+      - make test.e2e
+      name: E2E Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd public-api-gateway
+      - make build
+- dependencies: []
+  name: 'Repohub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd repohub
+- dependencies:
+  - 'Repohub: Provision Prod Image'
+  name: 'Repohub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Repohub
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd repohub
+      - make pull
+- dependencies:
+  - 'Repohub: Provision Prod Image'
+  name: 'Repohub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test.go
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd repohub
+      - make build
+    secrets:
+    - name: repohub-integration
+- dependencies: []
+  name: 'RBAC CE: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd rbac/ce
+- dependencies: []
+  name: 'RBAC CE: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd rbac/ce
+- dependencies:
+  - 'RBAC CE: Provision Prod Image'
+  name: 'RBAC CE: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: RBAC CE
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd rbac/ce
+      - make pull
+- dependencies:
+  - 'RBAC CE: Provision Test Image'
+  name: 'RBAC CE: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="RBAC CE Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd rbac/ce
+      - make build
+- dependencies: []
+  name: 'RBAC EE: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd ee/rbac
+- dependencies: []
+  name: 'RBAC EE: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd ee/rbac
+- dependencies:
+  - 'RBAC EE: Provision Prod Image'
+  name: 'RBAC EE: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: RBAC EE
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd ee/rbac
+      - make pull
+- dependencies:
+  - 'RBAC EE: Provision Test Image'
+  name: 'RBAC EE: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="RBAC EE Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd ee/rbac
+      - make build
+- dependencies: []
+  name: RepositoryHub Provision Test Image
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd repository_hub
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: RepositoryHub Provision Prod Image
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd repository_hub
+      - '[ -d $SEMAPHORE_GIT_DIR ] && sudo chown -R $(id -u ${USER}):$(id -g ${USER})
+        $SEMAPHORE_GIT_DIR || echo "$SEMAPHORE_GIT_DIR not present"'
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - RepositoryHub Provision Prod Image
+  name: RepositoryHub Deployment Preconditions
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: RepositoryHub
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd repository_hub
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+      - make pull
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies:
+  - RepositoryHub Provision Test Image
+  name: 'RepositoryHub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd repository_hub
+      - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+        --password-stdin $SEMAPHORE_REGISTRY_HOST
+      - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+      - make pull
+    secrets:
+    - name: semreg-semaphoredev-credentials
+- dependencies: []
+  name: 'Loghub2: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd loghub2
+- dependencies:
+  - 'Loghub2: Provision Prod Image'
+  name: 'Loghub2: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Loghub2
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd loghub2
+      - make pull
+- dependencies:
+  - 'Loghub2: Provision Prod Image'
+  name: 'Loghub2: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd loghub2
+      - make build
+- dependencies: []
+  name: 'MCP Server: Provision Prod Image'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd mcp_server
+- dependencies:
+  - 'MCP Server: Provision Prod Image'
+  name: 'MCP Server: Deployment Preconditions'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: MCP Server
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd mcp_server
+      - make pull
+- dependencies:
+  - 'MCP Server: Provision Prod Image'
+  name: 'MCP Server: QA'
+  run:
+    when: "true"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd mcp_server
+      - make build
+- dependencies: []
+  name: 'Encryptor: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd encryptor
+- dependencies:
+  - 'Encryptor: Provision Prod Image'
+  name: 'Encryptor: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Encryptor
+    jobs:
+    - commands:
+      - make check.go.code
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd encryptor
+      - make pull
+- dependencies:
+  - 'Encryptor: Provision Prod Image'
+  name: 'Encryptor: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd encryptor
+      - make build
+- dependencies: []
+  name: 'Bootstrapper: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd bootstrapper
+- dependencies:
+  - 'Bootstrapper: Provision Prod Image'
+  name: 'Bootstrapper: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Bootstrapper
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd bootstrapper
+      - make pull
+- dependencies:
+  - 'Bootstrapper: Provision Prod Image'
+  name: 'Bootstrapper: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd bootstrapper
+      - make build
+- dependencies: []
+  name: 'Self-Hosted-Hub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd self_hosted_hub
+- dependencies:
+  - 'Self-Hosted-Hub: Provision Prod Image'
+  name: 'Self-Hosted-Hub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Self-Hosted-Hub
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"
+        --ignores G115'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd self_hosted_hub
+      - make pull
+- dependencies:
+  - 'Self-Hosted-Hub: Provision Prod Image'
+  name: 'Self-Hosted-Hub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    - commands:
+      - make lint
+      name: Lint
+    prologue:
+      commands:
+      - checkout && cd self_hosted_hub
+      - make build
+- dependencies: []
+  name: 'Secrethub: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd secrethub
+- dependencies: []
+  name: 'Secrethub: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd secrethub
+- dependencies:
+  - 'Secrethub: Provision Prod Image'
+  name: 'Secrethub: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: SecretHub
+    jobs:
+    - commands:
+      - make check.ex.code CHECK_CODE_OPTS='--ignores Config.HTTPS,Config.CSP'
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker CHECK_DOCKER_OPTS='--skip-files "deps/grpc/Dockerfile,deps/sys2app/Dockerfile"'
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd secrethub
+      - make pull
+- dependencies:
+  - 'Secrethub: Provision Test Image'
+  name: 'Secrethub: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd secrethub
+      - make build
+- dependencies: []
+  name: 'Notifications: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd notifications
+- dependencies: []
+  name: 'Notifications: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd notifications
+- dependencies:
+  - 'Notifications: Provision Prod Image'
+  name: 'Notifications: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Notifications
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd notifications
+      - make pull
+- dependencies:
+  - 'Notifications: Provision Test Image'
+  name: 'Notifications: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Notifications Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd notifications
+      - make build
+- dependencies: []
+  name: 'APIv1alpha: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd public-api/v1alpha
+- dependencies: []
+  name: 'APIv1alpha: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd public-api/v1alpha
+- dependencies:
+  - 'APIv1alpha: Provision Prod Image'
+  name: 'APIv1alpha: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: SecretHub
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd public-api/v1alpha
+      - make pull
+- dependencies:
+  - 'APIv1alpha: Provision Test Image'
+  name: 'APIv1alpha: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd public-api/v1alpha
+      - make build
+- dependencies: []
+  name: 'APIv2: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd public-api/v2
+- dependencies: []
+  name: 'APIv2: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd public-api/v2
+- dependencies:
+  - 'APIv2: Provision Prod Image'
+  name: 'APIv2: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: APIv2
+    jobs:
+    - commands:
+      - make check.ex.code
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd public-api/v2
+      - sem-version ruby 3.3
+      - make pull
+- dependencies:
+  - 'APIv2: Provision Test Image'
+  name: 'APIv2: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="APIv2 Tests"
+      - make test.ex
+      name: Test
+      parallelism: 2
+    prologue:
+      commands:
+      - checkout && cd public-api/v2
+      - make build
+- dependencies: []
+  name: 'Periodic scheduler: Security checks'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: PeriodicScheduler
+    jobs:
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker resources
+    - commands:
+      - make check.ex.code
+      name: Check code
+    prologue:
+      commands:
+      - checkout && cd periodic_scheduler/scheduler
+- dependencies: []
+  name: 'Periodic scheduler: Tests'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    epilogue:
+      always:
+        commands:
+        - cache store periodic_scheduler-$(checksum mix.lock),periodic_scheduler-$SEMAPHORE_GIT_BRANCH,periodic_scheduler
+          deps
+    jobs:
+    - commands:
+      - make lint.ex
+      name: Lint code
+    - commands:
+      - make test.ex
+      name: Run tests
+    prologue:
+      commands:
+      - checkout && cd periodic_scheduler/scheduler
+      - cache restore periodic_scheduler-$(checksum mix.lock),periodic_scheduler-$SEMAPHORE_GIT_BRANCH,periodic_scheduler
+      - make build
+- dependencies: []
+  name: Test Spec and Definition validator
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - checkout && cd periodic_scheduler/spec
+      - make test USER=root
+      name: Spec tests
+    - commands:
+      - checkout && cd periodic_scheduler/definition_validator
+      - make lint-root
+      - make unit.test
+      name: 'Definition validator: lint && unit tests'
+- dependencies: []
+  name: 'Github Hooks: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: RAILS_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd github_hooks
+- dependencies: []
+  name: 'Github Hooks: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: RAILS_ENV
+      value: production
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd github_hooks
+- dependencies:
+  - 'Github Hooks: Provision Prod Image'
+  name: 'Github Hooks: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: RAILS_ENV
+      value: production
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Github Hooks
+    jobs:
+    - commands:
+      - make check.ruby.code
+      name: Check code
+    - commands:
+      - make check.ruby.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd github_hooks
+      - make pull
+- dependencies:
+  - 'Github Hooks: Provision Test Image'
+  name: 'Github Hooks: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: RAILS_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ruby
+      name: Lint
+    - commands:
+      - export TEST_RESULTS_NAME="Monolith Tests"
+      - make test.ruby
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd github_hooks
+      - make build
+- dependencies: []
+  name: 'statsd: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build
+    prologue:
+      commands:
+      - checkout && cd statsd
+      - cache restore
+- dependencies:
+  - 'statsd: Provision Prod Image'
+  name: 'statsd: Tests'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make test
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd statsd
+- dependencies:
+  - 'statsd: Provision Prod Image'
+  name: 'statsd: Security Checks'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Statsd
+    jobs:
+    - commands:
+      - export PATH=$PATH:/home/semaphore/.local/bin
+      - make check.js.code
+      name: Check code
+    - commands:
+      - make check.js.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker CHECK_DOCKER_OPTS='--skip-dirs node_modules'
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd statsd
+      - sem-version ruby 2.7
+      - make pull
+- dependencies: []
+  name: 'Velocity: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd ee/velocity
+- dependencies:
+  - 'Velocity: Provision Prod Image'
+  name: 'Velocity: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    - name: SERVICE_NAME
+      value: Velocity
+    jobs:
+    - commands:
+      - make check.go.code CHECK_CODE_OPTS='--config-options "-exclude-generated"
+        --ignores G115'
+      name: Check code
+    - commands:
+      - make check.go.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd ee/velocity
+      - make pull
+- dependencies:
+  - 'Velocity: Provision Prod Image'
+  name: 'Velocity: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make lint
+      name: Lint
+    - commands:
+      - make test.setup
+      - make test
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd ee/velocity
+      - make build
+- dependencies: []
+  name: 'Zebra: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd zebra
+- dependencies: []
+  name: 'Zebra: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd zebra
+- dependencies:
+  - 'Zebra: Provision Prod Image'
+  name: 'Zebra: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Zebra
+    jobs:
+    - commands:
+      - make check.ex.code CHECK_CODE_OPTS='--ignores Config.HTTPS,Config.CSP'
+      name: Check code
+    - commands:
+      - make check.ex.deps CHECK_DEPS_OPTS='--ignore-packages phoenix,phoenix_html'
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd zebra
+      - make pull
+- dependencies:
+  - 'Zebra: Provision Test Image'
+  name: 'Zebra: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Zebra Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd zebra
+      - make build
+- dependencies: []
+  name: Keycloak setup - lint, build
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Keycloak setup
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make validate
+      name: Validate
+    - commands:
+      - make lint
+      name: Lint
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker image
+    - commands:
+      - make build
+      name: Build
+    prologue:
+      commands:
+      - checkout && cd keycloak/setup
+- dependencies: []
+  name: Keycloak image - lint, build
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: SERVICE_NAME
+      value: Keycloak
+    - name: APP_ENV
+      value: prod
+    jobs:
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker image
+    - commands:
+      - make build
+      name: Build
+    prologue:
+      commands:
+      - checkout && cd keycloak/image
+- dependencies: []
+  name: 'Scouter: Provision Test Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make build
+      - make push
+      name: Build test image
+    prologue:
+      commands:
+      - checkout && cd scouter
+- dependencies: []
+  name: 'Scouter: Provision Prod Image'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make pull
+      - make build
+      - make push
+      name: Build prod image
+    prologue:
+      commands:
+      - checkout && cd scouter
+- dependencies:
+  - 'Scouter: Provision Prod Image'
+  name: 'Scouter: Deployment Preconditions'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: prod
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    - name: SERVICE_NAME
+      value: Scouter
+    jobs:
+    - commands:
+      - make check.ex.code CHECK_CODE_OPTS='--ignores Config.HTTPS'
+      name: Check code
+    - commands:
+      - make check.ex.deps
+      name: Check dependencies
+    - commands:
+      - make build
+      - make check.docker
+      name: Check docker
+    prologue:
+      commands:
+      - checkout && cd scouter
+      - make pull
+- dependencies:
+  - 'Scouter: Provision Test Image'
+  name: 'Scouter: QA'
+  run:
+    when: "false"
+  task:
+    env_vars:
+    - name: MIX_ENV
+      value: test
+    - name: DOCKER_BUILDKIT
+      value: "1"
+    jobs:
+    - commands:
+      - make format.ex
+      name: Lint
+    - commands:
+      - make lint.ex
+      name: Credo
+    - commands:
+      - export TEST_RESULTS_NAME="Scouter Tests"
+      - make test.ex
+      name: Test
+    prologue:
+      commands:
+      - checkout && cd scouter
+      - make build
+- dependencies: []
+  name: 'Feature Provider: QA'
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "24"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.12"
+        - "1.13"
+        - "1.14"
+      name: Erlang 24
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "25"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.14"
+        - "1.18"
+      name: Erlang 25
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "26"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.15"
+        - "1.16"
+        - "1.18"
+      name: Erlang 26
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "27"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.17"
+        - "1.18"
+        - "1.19"
+        - "1.20"
+      name: Erlang 27
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "28"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.19"
+        - "1.20"
+      name: Erlang 28
+    - commands:
+      - make test
+      - cache store deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) deps
+      - cache store build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock) _build
+      env_vars:
+      - name: ERLANG_VERSION
+        value: "29"
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.20"
+      name: Erlang 29
+    prologue:
+      commands:
+      - sem-version erlang $ERLANG_VERSION
+      - sem-version elixir $ELIXIR_VERSION
+      - mix local.rebar --force
+      - checkout && cd feature_provider
+      - cache restore deps-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock)
+      - cache restore build-$ERLANG_VERSION-$ELIXIR_VERSION-$(checksum mix.lock)
+- dependencies: []
+  name: 'Env Var Policy: QA'
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - make test
+      matrix:
+      - env_var: ELIXIR_VERSION
+        values:
+        - "1.11"
+        - "1.13"
+      name: Test
+    - commands:
+      - make format
+      env_vars:
+      - name: ELIXIR_VERSION
+        value: "1.13"
+      name: Format
+    prologue:
+      commands:
+      - sem-version erlang 24
+      - sem-version elixir $ELIXIR_VERSION
+      - checkout && cd env_var_policy
+- dependencies: []
+  name: 'Feature Provider: QA (Elixir 1.11)'
+  run:
+    when: "false"
+  task:
+    jobs:
+    - commands:
+      - checkout && cd feature_provider
+      - cache restore docker-deps-24-1.11-$(checksum mix.lock)
+      - cache restore docker-build-24-1.11-$(checksum mix.lock)
+      - docker run --rm -v "$PWD":/app -w /app -e CI=true -e MIX_ENV=test hexpm/elixir:1.11.4-erlang-24.3.4.13-ubuntu-jammy-20230126
+        sh -c "mix local.hex --force && mix local.rebar --force && mix do deps.get,
+        test"
+      - cache store docker-deps-24-1.11-$(checksum mix.lock) deps
+      - cache store docker-build-24-1.11-$(checksum mix.lock) _build
+      name: Erlang 24, Elixir 1.11
+global_job_config:
+  env_vars:
+  - name: BUILDKIT_PROGRESS
+    value: plain
+  - name: TRIVY_DB_REPOSITORY
+    value: public.ecr.aws/aquasecurity/trivy-db,aquasec/trivy-db,ghcr.io/aquasecurity/trivy-db
+  - name: TRIVY_JAVA_DB_REPOSITORY
+    value: public.ecr.aws/aquasecurity/trivy-java-db,aquasec/trivy-java-db,ghcr.io/aquasecurity/trivy-java-db
+  epilogue:
+    always:
+      commands:
+      - if [ -f out/docker-scan-junit.xml ]; then test-results --name "Docker scan"
+        --suite-prefix "[$SEMAPHORE_BLOCK_NAME]" publish out/docker-scan-junit.xml;
+        fi
+      - if [ -f out/dependency-scan-junit.xml ]; then test-results --name "Dependency
+        scan" --suite-prefix "[$SEMAPHORE_BLOCK_NAME]" publish out/dependency-scan-junit.xml;
+        fi
+      - if [ -f out/gosec-junit.xml ]; then test-results --name "Security scan" --suite-prefix
+        "[$SEMAPHORE_BLOCK_NAME]" publish out/gosec-junit.xml; fi
+      - if [ -f out/test-reports.xml ]; then test-results --name "$SEMAPHORE_BLOCK_NAME"
+        publish out/test-reports.xml; fi
+      - if [ -f out/docker-scan-trivy.json ]; then CHECK_TYPE=docker make check.generate-report;
+        fi
+      - if [ -f out/dependency-scan-trivy.json ]; then CHECK_TYPE=deps make check.generate-report;
+        fi
+      - if [ -f out/security-export.json ]; then artifact push workflow out/security-export.json
+        -d scans/$SEMAPHORE_JOB_ID.json; fi
+      - if [ -f out/security-summary.md ]; then artifact push job out/security-summary.md
+        -d .semaphore/REPORT.md; fi
+      - if [ -d out/screenshots ] && [ "$(ls -A out/screenshots)" ]; then artifact
+        push workflow out/screenshots -d screenshots; fi
+  prologue:
+    commands:
+    - echo $DOCKER_PASSWORD | docker login --username "$DOCKER_USERNAME" --password-stdin
+      || echo "Docker login failed, but continuing the build process." && true
+    - echo $SEMAPHORE_REGISTRY_PASSWORD | docker login --username "$SEMAPHORE_REGISTRY_USERNAME"
+      --password-stdin $SEMAPHORE_REGISTRY_HOST || echo "Semaphore Registry login
+      failed, but continuing the build process." && true
+    - export REGISTRY_HOST=$SEMAPHORE_REGISTRY_HOST
+    - sem-version ruby 3.3
+    - checkout
+  secrets:
+  - name: semreg-semaphoredev-credentials
+  - name: semaphoreci-dockerhub
+name: Semaphore
+promotions:
+- deployment_target: github-packages
+  name: Generate Helm Chart
+  pipeline_file: generate-helm-chart.yml
+- deployment_target: provision-test-env
+  name: SSL Certificate - Generate
+  parameters:
+    env_vars:
+    - name: CLOUD_TEST_ENV_PREFIX
+      options:
+      - prefix-1
+      - prefix-2
+      - prefix-3
+      - prefix-4
+      - master
+      - prefix-5
+      - prefix-6
+      - prefix-7
+      - prefix-8
+      required: true
+  pipeline_file: certificate-generate.yml
+- deployment_target: provision-test-env
+  name: SSL Certificate - Delete
+  parameters:
+    env_vars:
+    - name: CLOUD_TEST_ENV_PREFIX
+      options:
+      - prefix-1
+      - prefix-2
+      - prefix-3
+      - prefix-4
+      - master
+      - prefix-5
+      - prefix-6
+      - prefix-7
+      - prefix-8
+      required: true
+  pipeline_file: certificate-delete.yml
+- deployment_target: provision-test-env
+  name: Cloud Environment - Destroy
+  parameters:
+    env_vars:
+    - name: CLOUD_TEST_ENV_PREFIX
+      options:
+      - prefix-1
+      - prefix-2
+      - prefix-3
+      - prefix-4
+      - master
+      - prefix-5
+      - prefix-6
+      - prefix-7
+      - prefix-8
+      required: true
+    - default_value: single-vm
+      name: CLOUD_TEST_ENVIRONMENT_TYPE
+      options:
+      - gke
+      - single-vm
+      required: true
+  pipeline_file: env-destroy.yml
+- deployment_target: provision-test-env
+  name: Cloud Environment - E2E
+  parameters:
+    env_vars:
+    - name: CLOUD_TEST_ENV_PREFIX
+      options:
+      - prefix-1
+      - prefix-2
+      - prefix-3
+      - prefix-4
+      - master
+      - prefix-5
+      - prefix-6
+      - prefix-7
+      - prefix-8
+      required: true
+    - default_value: single-vm
+      name: CLOUD_TEST_ENVIRONMENT_TYPE
+      options:
+      - gke
+      - single-vm
+      required: true
+    - default_value: ce
+      description: The edition of Semaphore to install - Community (ce) or Enterprise
+        (ee).
+      name: SEMAPHORE_EDITION
+      options:
+      - ce
+      - ee
+      required: true
+  pipeline_file: env-e2e.yml
+version: v1.0

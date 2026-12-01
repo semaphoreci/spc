@@ -1,0 +1,83 @@
+# selection
+{"v":1,"targets":[{"block":"Web: QA","job":"Unit","mode":"whole_job"}],"include":[{"block":"API: ?A","job":"L*"}]}
+
+# stdout
+Selective run: "DAG [selective]"
+Kept 4 of 6 blocks (1 run, 3 skipped by their own condition); 2 other blocks skipped (run.when "false").
+  [setup] API: Build image (jobs: Build); keeps run.when "false"
+  [included] API: QA (jobs: Lint); keeps skip.when "true"
+  [setup] Web: Build image (jobs: Build); keeps run.when "false"
+  [target] Web: QA (jobs: Unit)
+Target jobs:
+  Web: QA / Unit: whole job; no parallelism
+Promotions removed: 1. auto_cancel: running when "true".
+Warning: block "Web: QA" has a condition that isn't a literal after compilation (run.when: "branch = 'main' or tag =~ '^v'"); it now always runs, but the blocks it depends on keep their own conditions
+
+# diff
+--- compiled
++++ selective
+@@ -3,4 +3,7 @@
+     os_image: ubuntu2204
+     type: e1-standard-2
++auto_cancel:
++  running:
++    when: "true"
+ blocks:
+ - dependencies: []
+@@ -23,16 +26,4 @@
+       - make lint
+       name: Lint
+-    - commands:
+-      - go test -run "$TEST_PATTERN" ./...
+-      name: Unit
+-      parallelism: 4
+-    - commands:
+-      - make test
+-      matrix:
+-      - env_var: GO_VERSION
+-        values:
+-        - "1.21"
+-        - "1.22"
+-      name: Matrix
+ - dependencies: []
+   name: 'Web: Build image'
+@@ -47,11 +38,6 @@
+   - 'Web: Build image'
+   name: 'Web: QA'
+-  run:
+-    when: branch = 'main' or tag =~ '^v'
+   task:
+     jobs:
+-    - commands:
+-      - npm run lint
+-      name: Lint
+     - commands:
+       - npm test
+@@ -60,8 +46,7 @@
+   - 'Web: Build image'
+   - 'API: Build image'
+-  filters:
+-  - action: execute
+-    label: e2e
+   name: 'Web: E2E'
++  run:
++    when: "false"
+   task:
+     jobs:
+@@ -76,5 +61,5 @@
+   name: Release
+   run:
+-    when: branch = 'main'
++    when: "false"
+   task:
+     jobs:
+@@ -85,8 +70,5 @@
+   stop:
+     when: "true"
+-name: DAG
+-promotions:
+-- name: Production
+-  pipeline_file: production.yml
++name: DAG [selective]
+ version: v1.0
+ 

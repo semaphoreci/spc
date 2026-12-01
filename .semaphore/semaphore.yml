@@ -113,6 +113,7 @@ blocks:
                 - test/e2e/when_conditions_without_change_in.rb
                 - test/e2e/parameters_and_change_in.rb
                 - test/e2e/cmd_files_all_possible_locations.rb
+                - test/e2e/selective_apply.rb
 
           commands:
             - make build

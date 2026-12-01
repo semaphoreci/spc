@@ -1,0 +1,88 @@
+# selection
+{"v":1,"targets":[{"block":"API: QA","job":"Unit","mode":"whole_job"}],"include":[{"block":"API: Build image"},{"block":"Web: *","job":"Lint"}]}
+
+# stdout
+Selective run: "DAG [selective]"
+Kept 4 of 6 blocks (2 run, 1 skipped by their own condition, 1 decided at runtime); 2 other blocks skipped (run.when "false").
+  [included, forced to run] API: Build image (jobs: Build)
+  [target] API: QA (jobs: Unit)
+  [setup] Web: Build image (jobs: Build); keeps run.when "false"
+  [included] Web: QA (jobs: Lint); keeps run.when "branch = 'main' or tag =~ '^v'"
+Target jobs:
+  API: QA / Unit: whole job; parallelism removed (was 4)
+Promotions removed: 1. auto_cancel: running when "true".
+
+# diff
+--- compiled
++++ selective
+@@ -3,9 +3,10 @@
+     os_image: ubuntu2204
+     type: e1-standard-2
++auto_cancel:
++  running:
++    when: "true"
+ blocks:
+ - dependencies: []
+   name: 'API: Build image'
+-  run:
+-    when: "false"
+   task:
+     jobs:
+@@ -16,23 +17,9 @@
+   - 'API: Build image'
+   name: 'API: QA'
+-  skip:
+-    when: "true"
+   task:
+     jobs:
+     - commands:
+-      - make lint
+-      name: Lint
+-    - commands:
+       - go test -run "$TEST_PATTERN" ./...
+       name: Unit
+-      parallelism: 4
+-    - commands:
+-      - make test
+-      matrix:
+-      - env_var: GO_VERSION
+-        values:
+-        - "1.21"
+-        - "1.22"
+-      name: Matrix
+ - dependencies: []
+   name: 'Web: Build image'
+@@ -54,14 +41,10 @@
+       - npm run lint
+       name: Lint
+-    - commands:
+-      - npm test
+-      name: Unit
+ - dependencies:
+   - 'Web: Build image'
+   - 'API: Build image'
+-  filters:
+-  - action: execute
+-    label: e2e
+   name: 'Web: E2E'
++  run:
++    when: "false"
+   task:
+     jobs:
+@@ -76,5 +59,5 @@
+   name: Release
+   run:
+-    when: branch = 'main'
++    when: "false"
+   task:
+     jobs:
+@@ -85,8 +68,5 @@
+   stop:
+     when: "true"
+-name: DAG
+-promotions:
+-- name: Production
+-  pipeline_file: production.yml
++name: DAG [selective]
+ version: v1.0
+ 

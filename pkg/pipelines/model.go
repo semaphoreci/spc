@@ -18,6 +18,22 @@ func (p *Pipeline) UpdateField(path []string, value interface{}) error {
 	return err
 }
 
+// DeleteField removes the value at path. A missing path is not an error.
+func (p *Pipeline) DeleteField(path []string) error {
+	if !p.raw.Exists(path...) {
+		return nil
+	}
+
+	return p.raw.Delete(path...)
+}
+
+// Name returns the pipeline name, or an empty string when it isn't set.
+func (p *Pipeline) Name() string {
+	name, _ := p.raw.Search("name").Data().(string)
+
+	return name
+}
+
 func (p *Pipeline) EvaluateChangeIns() error {
 	return newWhenEvaluator(p).Run()
 }

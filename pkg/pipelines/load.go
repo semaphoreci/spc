@@ -14,12 +14,28 @@ func LoadFromFile(path string) (*Pipeline, error) {
 		return nil, err
 	}
 
+	ppl, err := LoadFromYAML(data)
+	if err != nil {
+		return nil, err
+	}
+
+	ppl.yamlPath = path
+
+	return ppl, nil
+}
+
+// LoadFromYAML parses pipeline YAML that is already in memory. It is used by
+// transforms such as `spc selective apply` that read and write whole files.
+func LoadFromYAML(data []byte) (*Pipeline, error) {
 	jsonData, err := yaml.YAMLToJSON(data)
 	if err != nil {
 		return nil, err
 	}
 
-	raw, _ := gabs.ParseJSON(jsonData)
+	raw, err := gabs.ParseJSON(jsonData)
+	if err != nil {
+		return nil, err
+	}
 
-	return &Pipeline{raw: raw, yamlPath: path}, nil
+	return &Pipeline{raw: raw}, nil
 }

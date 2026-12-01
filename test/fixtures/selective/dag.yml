@@ -1,0 +1,84 @@
+# A small compiled pipeline with dependencies, skip conditions, filters, a
+# matrix job, and conditions that spc compile can't reduce to a literal.
+version: v1.0
+name: DAG
+agent:
+  machine:
+    type: e1-standard-2
+    os_image: ubuntu2204
+fail_fast:
+  stop:
+    when: "true"
+blocks:
+  - name: "API: Build image"
+    dependencies: []
+    run:
+      when: "false"
+    task:
+      jobs:
+        - name: Build
+          commands:
+            - make image
+  - name: "API: QA"
+    dependencies: ["API: Build image"]
+    skip:
+      when: "true"
+    task:
+      jobs:
+        - name: Lint
+          commands:
+            - make lint
+        - name: Unit
+          parallelism: 4
+          commands:
+            - go test -run "$TEST_PATTERN" ./...
+        - name: Matrix
+          matrix:
+            - env_var: GO_VERSION
+              values: ["1.21", "1.22"]
+          commands:
+            - make test
+  - name: "Web: Build image"
+    dependencies: []
+    run:
+      when: false
+    task:
+      jobs:
+        - name: Build
+          commands:
+            - make image
+  - name: "Web: QA"
+    dependencies: ["Web: Build image"]
+    run:
+      when: "branch = 'main' or tag =~ '^v'"
+    task:
+      jobs:
+        - name: Lint
+          commands:
+            - npm run lint
+        - name: Unit
+          commands:
+            - npm test
+  - name: "Web: E2E"
+    dependencies: ["Web: Build image", "API: Build image"]
+    filters:
+      - label: e2e
+        action: execute
+    task:
+      jobs:
+        - name: E2E
+          parallelism: 2
+          commands:
+            - npx playwright test $SPECS
+  - name: Release
+    dependencies: ["API: QA", "Web: QA", "Web: E2E"]
+    run:
+      when: "branch = 'main'"
+    task:
+      jobs:
+        - name: Publish
+          commands:
+            - make release
+promotions:
+  - name: Production
+    pipeline_file: production.yml

@@ -1,0 +1,78 @@
+# selection
+{"v":1,"label":"agent run","pipeline_file":".semaphore/semaphore.yml","targets":[{"block":"Web: E2E","job":"E2E","mode":"selected","tests":["tests/login.spec.ts","tests/signup.spec.ts"],"env":"SPECS","format":"comma","parallelism":1,"priority":"high"}]}
+
+# stdout
+Selective run: "DAG [agent run]"
+Kept 3 of 6 blocks (1 run, 2 skipped by their own condition); 3 other blocks skipped (run.when "false").
+  [setup] API: Build image (jobs: Build); keeps run.when "false"
+  [setup] Web: Build image (jobs: Build); keeps run.when "false"
+  [target] Web: E2E (jobs: E2E)
+Target jobs:
+  Web: E2E / E2E: SPECS = tests/login.spec.ts,tests/signup.spec.ts (2 tests, comma); parallelism 1 (was 2)
+Promotions removed: 1. auto_cancel: running when "true".
+Warning: unknown selection field "targets[0].priority" was ignored
+Warning: block "Web: E2E" has a condition that isn't a literal after compilation (filters); it now always runs, but the blocks it depends on keep their own conditions
+
+# diff
+--- compiled
++++ selective
+@@ -3,4 +3,7 @@
+     os_image: ubuntu2204
+     type: e1-standard-2
++auto_cancel:
++  running:
++    when: "true"
+ blocks:
+ - dependencies: []
+@@ -16,6 +19,6 @@
+   - 'API: Build image'
+   name: 'API: QA'
+-  skip:
+-    when: "true"
++  run:
++    when: "false"
+   task:
+     jobs:
+@@ -48,5 +51,5 @@
+   name: 'Web: QA'
+   run:
+-    when: branch = 'main' or tag =~ '^v'
++    when: "false"
+   task:
+     jobs:
+@@ -60,7 +63,4 @@
+   - 'Web: Build image'
+   - 'API: Build image'
+-  filters:
+-  - action: execute
+-    label: e2e
+   name: 'Web: E2E'
+   task:
+@@ -68,6 +68,9 @@
+     - commands:
+       - npx playwright test $SPECS
++      env_vars:
++      - name: SPECS
++        value: tests/login.spec.ts,tests/signup.spec.ts
+       name: E2E
+-      parallelism: 2
++      parallelism: 1
+ - dependencies:
+   - 'API: QA'
+@@ -76,5 +79,5 @@
+   name: Release
+   run:
+-    when: branch = 'main'
++    when: "false"
+   task:
+     jobs:
+@@ -85,8 +88,5 @@
+   stop:
+     when: "true"
+-name: DAG
+-promotions:
+-- name: Production
+-  pipeline_file: production.yml
++name: DAG [agent run]
+ version: v1.0
+ 

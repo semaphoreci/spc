@@ -1,0 +1,83 @@
+# selection
+{"v":1,"targets":[{"block":"Unit tests","job":"RSpec","mode":"selected","tests":["spec/models/user_spec.rb","spec/models/post_spec.rb:12"],"env":"TEST_FILES"}]}
+
+# stdout
+Selective run: "Sequential [selective]"
+Kept 3 of 5 blocks (3 run); 2 other blocks skipped (run.when "false").
+  [setup, forced to run] Build (jobs: Compile)
+  [setup, forced to run] Lint (jobs: Rubocop)
+  [target] Unit tests (jobs: RSpec)
+Target jobs:
+  Unit tests / RSpec: TEST_FILES = spec/models/user_spec.rb spec/models/post_spec.rb:12 (2 tests, space); parallelism removed (was 3)
+Promotions removed: 1. auto_cancel: running when "true".
+
+# diff
+--- compiled
++++ selective
+@@ -10,10 +10,8 @@
+     type: e1-standard-2
+ auto_cancel:
+-  queued:
++  running:
+     when: "true"
+ blocks:
+ - name: Build
+-  run:
+-    when: "true"
+   task:
+     jobs:
+@@ -22,6 +20,4 @@
+       name: Compile
+ - name: Lint
+-  skip:
+-    when: "false"
+   task:
+     jobs:
+@@ -30,6 +26,4 @@
+       name: Rubocop
+ - name: Unit tests
+-  run:
+-    when: "false"
+   task:
+     env_vars:
+@@ -40,16 +34,12 @@
+       - bundle exec rspec $TEST_FILES
+       env_vars:
+-      - name: TEST_FILES
+-        value: spec
+       - name: COVERAGE
+         value: "1"
++      - name: TEST_FILES
++        value: spec/models/user_spec.rb spec/models/post_spec.rb:12
+       name: RSpec
+-      parallelism: 3
+-    - commands:
+-      - npm test
+-      name: Jest
+ - name: Integration tests
+   run:
+-    when: "true"
++    when: "false"
+   task:
+     jobs:
+@@ -58,6 +48,6 @@
+       name: Cucumber
+ - name: Docs
+-  skip:
+-    when: "true"
++  run:
++    when: "false"
+   task:
+     jobs:
+@@ -65,10 +55,5 @@
+       - make docs
+       name: Build docs
+-name: Sequential
+-promotions:
+-- auto_promote:
+-    when: (branch = 'master') and true
+-  name: Production
+-  pipeline_file: production.yml
++name: Sequential [selective]
+ queue:
+ - name: sequential-queue
