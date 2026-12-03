@@ -13,3 +13,8 @@ release process:
 
 On Semaphore, we use GoReleaser to create releases. Its configuration is stored
 in `.goreleaser.yml`.
+
+# License
+
+SPC is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE)
+for the full text.
